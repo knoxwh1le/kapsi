@@ -177,6 +177,22 @@ export function Provider({ children }) {
       nav('/receipt/' + order.id)
     })
   }
+  const ready = failed || products.length > 0
+  useEffect(() => {
+    const splash = document.getElementById('startup')
+    if (!ready || !splash) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !splash.animate) {
+      splash.remove()
+      return
+    }
+    splash
+      .animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.04)' }], {
+        duration: 280,
+        easing: 'ease-out',
+        fill: 'forwards',
+      })
+      .finished.finally(() => splash.remove())
+  }, [ready])
   if (failed)
     return (
       <div className="loading">
@@ -186,12 +202,7 @@ export function Provider({ children }) {
         </button>
       </div>
     )
-  if (!products.length)
-    return (
-      <div className="loading">
-        <span className="logo">Kapsi</span>
-      </div>
-    )
+  if (!products.length) return null
   return (
     <Shop.Provider
       value={{

@@ -6,9 +6,13 @@
     <meta name="theme-color" content="#edf6ff" />
     <title>Kapsi — магазин техники Apple</title>
     <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <link rel="stylesheet" href="/src/loading.css" />
   </head>
   <body>
     <div id="root"></div>
+    <div id="startup" role="status" aria-label="Загрузка магазина Kapsi">
+      <div class="startup-mark" aria-hidden="true"><span>Kapsi</span></div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

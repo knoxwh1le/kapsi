@@ -232,8 +232,15 @@ function Like({ item }) {
   )
 }
 
+function ProductPhoto(props) {
+  const [pending, setPending] = useState(true)
+  const finish = () => setPending(false)
+  return <img {...props} data-pending={pending || undefined} onLoad={finish} onError={finish} />
+}
+
 export function Grid({ items, home = false }) {
   const { change, cart } = useShop()
+  const reduced = useReducedMotion()
   const [picked, setPicked] = useState({})
   return (
     <div className="cards">
@@ -245,14 +252,14 @@ export function Grid({ items, home = false }) {
           <motion.article
             key={p.id}
             className="card glass"
-            initial={{ opacity: 0, y: 10 }}
+            initial={reduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: Math.min(i, 7) * 0.045 }}
+            transition={{ duration: 0.42, delay: (home ? 0.14 : 0) + Math.min(i, 7) * 0.05 }}
           >
             {home && <Lens />}
             <div className="card-body">
               <div className={'pic product-' + p.id}>
-                <img
+                <ProductPhoto
                   key={option.image}
                   loading={i < 4 ? 'eager' : 'lazy'}
                   src={photo(option.image)}
@@ -452,13 +459,7 @@ export function Product() {
       </button>
       <div className="detail surface">
         <div className="detailpic">
-          <motion.img
-            key={config.image}
-            initial={{ scale: 0.94, opacity: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            src={photo(config.image)}
-            alt={p.name}
-          />
+          <ProductPhoto key={config.image} src={photo(config.image)} alt={p.name} />
         </div>
         <div className="config">
           <Link className="link" to={'/catalog?category=' + encodeURIComponent(p.category)}>
