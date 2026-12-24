@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client-js"
-  output = "../node_modules/.kapsi-client"
+  output   = "../node_modules/.kapsi-client"
 }
 
 datasource db {
@@ -66,11 +66,25 @@ model Review {
 }
 
 model Product {
-  id        String   @id @default(cuid())
+  id        String          @id @default(cuid())
   name      String
   category  String
   price     Int
   specs     Json
   image     Bytes
-  createdAt DateTime @default(now())
+  finishes  ProductFinish[]
+  createdAt DateTime        @default(now())
+}
+
+model ProductFinish {
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  position  Int
+  color     String
+  swatch    String
+  // The main photo is already stored on Product.
+  image     Bytes?
+
+  @@id([productId, position])
+  @@unique([productId, color])
 }

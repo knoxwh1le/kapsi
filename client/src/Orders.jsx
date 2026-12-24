@@ -23,7 +23,7 @@ function Rows({ value, edit = false }) {
           <motion.div className="line" key={l.sku} layout exit={{ opacity: 0, x: -16 }}>
             <img width="76" src={photo(l.image)} alt="" />
             <div className="line-info">
-              <Link to={'/product/' + l.id}>{l.name}</Link>
+              <Link to={'/product/' + l.id + '?sku=' + encodeURIComponent(l.sku)}>{l.name}</Link>
               <p>{choice(l)}</p>
               <small>
                 {money(l.price)} × {l.quantity}

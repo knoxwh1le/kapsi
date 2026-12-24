@@ -20,6 +20,8 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { money, useShop, photo } from './shop'
 import { Lens, Wave } from './Glass'
 import { Helper } from './Helper'
+import { ColorPicker } from './Colors'
+import './colors.css'
 import { Reviews, Summary, Specs } from './Reviews'
 
 const categories = [
@@ -232,10 +234,12 @@ function Like({ item }) {
 
 export function Grid({ items, home = false }) {
   const { change, cart } = useShop()
+  const [picked, setPicked] = useState({})
   return (
     <div className="cards">
       {items.map((p, i) => {
-        const sku = p.options[0].sku,
+        const option = p.options.find((o) => o.sku === picked[p.id]) || p.options[0]
+        const sku = option.sku,
           inCart = cart.lines.some((l) => l.sku === sku)
         return (
           <motion.article
@@ -246,17 +250,36 @@ export function Grid({ items, home = false }) {
             transition={{ duration: 0.35, delay: Math.min(i, 7) * 0.045 }}
           >
             {home && <Lens />}
-            <Link to={'/product/' + p.id}>
+            <div className="card-body">
               <div className={'pic product-' + p.id}>
-                <img loading={i < 4 ? 'eager' : 'lazy'} src={photo(p.image)} alt={p.name} />
+                <img
+                  key={option.image}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                  src={photo(option.image)}
+                  alt={[p.name, option.color].filter(Boolean).join(' · ')}
+                />
               </div>
               <div className="caption">
-                <h3>{p.name}</h3>
+                <h3>
+                  <Link
+                    to={
+                      '/product/' + p.id + (option.color ? '?sku=' + encodeURIComponent(sku) : '')
+                    }
+                  >
+                    {p.name}
+                  </Link>
+                </h3>
                 <p className="card-specs">{p.details}</p>
+                <ColorPicker
+                  compact
+                  options={p.options}
+                  selected={option}
+                  onChange={(o) => setPicked((old) => ({ ...old, [p.id]: o.sku }))}
+                />
                 <Summary score={p.score} count={p.count} />
-                <strong>{money(p.price)}</strong>
+                <strong>{money(option.price)}</strong>
               </div>
-            </Link>
+            </div>
             <Like item={p} />
             <motion.button
               whileTap={{ scale: 0.8 }}
@@ -409,10 +432,11 @@ export function Product() {
     { id } = useParams(),
     nav = useNavigate()
   const p = products.find((item) => item.id === id)
-  const [config, pick] = useState(p?.options[0])
+  const [query, update] = useSearchParams()
   if (!p) return <Blank title="Товар не найден" />
-  const colors = [...new Set(p.options.map((o) => o.color))],
-    sizes = [...new Set(p.options.map((o) => o.size))]
+  const config = p.options.find((o) => o.sku === query.get('sku')) || p.options[0]
+  const pick = (option) => update({ sku: option.sku }, { replace: true })
+  const sizes = [...new Set(p.options.map((o) => o.size))]
   function select(changes) {
     const { color, size } = { ...config, ...changes }
     pick(p.options.find((o) => o.size === size && o.color === color))
@@ -445,21 +469,7 @@ export function Product() {
             <Summary score={p.score} count={p.count} />
           </a>
           <Specs item={p} config={config} />
-          {colors.length > 1 && (
-            <fieldset>
-              <legend>Цвет</legend>
-              {colors.map((c) => (
-                <button
-                  key={c}
-                  className="chip"
-                  aria-pressed={config.color === c}
-                  onClick={() => select({ color: c })}
-                >
-                  {c}
-                </button>
-              ))}
-            </fieldset>
-          )}
+          <ColorPicker options={p.options} selected={config} onChange={pick} />
           {sizes.length > 1 && (
             <fieldset>
               <legend>Память</legend>

@@ -16,6 +16,41 @@ test('Catalog has unique IDs, valid images and positive prices', () => {
   }
 })
 
+test('Each finish has its own photo and works for all memory options', () => {
+  const single = new Set([
+    'podspro2',
+    'mini',
+    'studio',
+    'macpro',
+    'display',
+    'pods4',
+    'pods4anc',
+    'pods5',
+    'podspro3',
+    'vision',
+    'tv',
+    'tag',
+    'pencilpro',
+    'pencil',
+    'power',
+    'magsafe',
+    'thunder',
+  ])
+  for (const item of products) {
+    const colors = new Set(item.options.map((o) => o.color))
+    const sizes = new Set(item.options.map((o) => o.size))
+    assert.equal(colors.size === 1, single.has(item.id), item.name)
+    if (colors.size > 1) assert.ok(!colors.has(''), item.name)
+    assert.equal(new Set(item.options.map((o) => o.image)).size, colors.size)
+    for (const size of sizes) {
+      const options = item.options.filter((o) => o.size === size)
+      assert.deepEqual(new Set(options.map((o) => o.color)), colors, item.name)
+      assert.equal(new Set(options.map((o) => o.price)).size, 1)
+      for (const o of options) assert.equal(variants.get(o.sku).color, o.color)
+    }
+  }
+})
+
 test('Recommendations respect category and price', () => {
   for (const [input, budget, category] of [
     ['айфон за 500 тыс', 500000, 'iPhone'],

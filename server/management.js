@@ -1,7 +1,14 @@
 import sharp from 'sharp'
 import { products, variants } from './catalog.js'
 
-const productFields = { id: true, name: true, category: true, price: true, specs: true }
+const productFields = {
+  id: true,
+  name: true,
+  category: true,
+  price: true,
+  specs: true,
+  finishes: { select: { position: true, color: true, swatch: true }, orderBy: { position: 'asc' } },
+}
 const identity = { id: true, name: true, email: true }
 const author = { select: { id: true, name: true, isRoot: true } }
 const categories = new Set(products.map((p) => p.category))
@@ -10,12 +17,17 @@ const trim = (value) => (typeof value === 'string' ? value.trim() : '')
 const summary = (db) =>
   db.review.groupBy({ by: ['product'], _avg: { rating: true }, _count: { _all: true } })
 
-function addProduct(row) {
+function addProduct({ finishes, ...row }) {
   const image = 'upload-' + row.id
   const item = { ...row, image, details: row.specs.map(([k, v]) => k + ': ' + v).join(' · ') }
-  const option = { image, sku: image, price: row.price, size: '', color: '' }
-  variants.set(option.sku, { ...option, name: item.name, id: item.id })
-  const product = { ...item, options: [option] }
+  const choices = finishes.length ? finishes : [{ position: 0, color: '' }]
+  const options = choices.map(({ position, color, swatch }) => {
+    const sku = position ? image + '-' + position : image
+    const option = { image: sku, sku, price: row.price, size: '', color, swatch }
+    variants.set(sku, { ...option, name: item.name, id: item.id })
+    return option
+  })
+  const product = { ...item, options }
   if (!known(row.id)) products.push(product)
   return product
 }
@@ -32,11 +44,16 @@ export function publicCatalog(api, db, reject) {
     res.json(products.map((p) => ({ ...p, ...stats.get(p.id) })))
   })
   api.get('/images/:id', async (req, res) => {
-    const row = await db.product.findUnique({
-      where: { id: req.params.id },
-      select: { image: true },
-    })
-    if (!row) reject('Фото не найдено', 404)
+    const match = /^([a-z0-9]+)(?:-([1-7]))?$/.exec(req.params.id)
+    if (!match) reject('Фото не найдено', 404)
+    const [, id, index] = match
+    const row = index
+      ? await db.productFinish.findUnique({
+          where: { productId_position: { productId: id, position: Number(index) } },
+          select: { image: true },
+        })
+      : await db.product.findUnique({ where: { id }, select: { image: true } })
+    if (!row?.image) reject('Фото не найдено', 404)
     res
       .set({
         'Content-Type': 'image/webp',
@@ -149,21 +166,46 @@ export function management(api, db, reject) {
       new Set(specs.map(([k]) => k.toLowerCase())).size !== specs.length
     )
       reject('Заполните характеристики без повторов')
-    if (typeof photo !== 'string' || !photo.startsWith('data:image/webp;base64,'))
-      reject('Добавьте фотографию')
-    let image
-    try {
-      const input = sharp(Buffer.from(photo.split(',')[1], 'base64'), { limitInputPixels: 4096000 })
-      if ((await input.metadata()).format !== 'webp') throw Error()
-      image = await input
-        .resize(1000, 1000, { fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 90 })
-        .toBuffer()
-    } catch {
-      reject('Не удалось прочитать фотографию')
+    async function readPhoto(photo) {
+      if (
+        typeof photo !== 'string' ||
+        photo.length > 1450000 ||
+        !photo.startsWith('data:image/webp;base64,')
+      )
+        reject('Добавьте фотографию')
+      try {
+        const input = sharp(Buffer.from(photo.split(',')[1], 'base64'), {
+          limitInputPixels: 4096000,
+        })
+        if ((await input.metadata()).format !== 'webp') throw Error()
+        return await input
+          .resize(1000, 1000, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 90 })
+          .toBuffer()
+      } catch {
+        reject('Не удалось прочитать фотографию')
+      }
     }
+    const choices = req.body.finishes ?? []
+    if (!Array.isArray(choices) || choices.length > 8) reject('Можно добавить до восьми цветов')
+    const used = new Set(),
+      finishes = []
+    for (const [position, f] of choices.entries()) {
+      const color = trim(f?.color),
+        swatch = trim(f?.swatch)
+      if (
+        !color ||
+        color.length > 45 ||
+        used.has(color.toLowerCase()) ||
+        !/^#[a-f0-9]{6}$/i.test(swatch)
+      )
+        reject('Проверьте названия и оттенки цветов. Названия должны быть разными')
+      used.add(color.toLowerCase())
+      finishes.push({ color, swatch, position, image: position ? await readPhoto(f.photo) : null })
+    }
+    const image = await readPhoto(photo)
     const row = await db.product.create({
-      data: { name, price, category, specs, image },
+      data: { name, price, category, specs, image, finishes: { create: finishes } },
       select: productFields,
     })
     res.status(201).json(addProduct(row))

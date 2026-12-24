@@ -37,7 +37,7 @@ export async function createApp(db) {
   app.disable('x-powered-by')
   const api = express.Router()
   app.use('/api', api)
-  api.use('/admin/products', express.json({ limit: '1500kb' }))
+  api.use('/admin/products', express.json({ limit: '12mb' }))
   api.use(express.json({ limit: '8kb' }))
   api.use(async (req, res, next) => {
     res.set('Cache-Control', 'no-store')

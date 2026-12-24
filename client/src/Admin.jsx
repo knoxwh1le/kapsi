@@ -276,18 +276,27 @@ async function upload(file) {
 }
 function CreateProduct() {
   const { products, flash, refreshProducts } = useShop()
+  const [finishes, setFinishes] = useState([])
+  function updateColor(index, changes) {
+    setFinishes((old) => old.map((f, i) => (i === index ? { ...f, ...changes } : f)))
+  }
+  function addColor() {
+    const blank = () => ({ key: crypto.randomUUID(), color: '', swatch: '#8ba9d5', photo: '' })
+    setFinishes((old) => (old.length ? [...old, blank()] : [blank(), blank()]))
+  }
   const [specs, set] = useState([['', '']]),
     [image, preview] = useState(''),
     [error, fail] = useState(''),
     [busy, wait] = useState(false),
     [created, show] = useState(null)
-  async function fileChange(event) {
+  async function fileChange(event, index = 0) {
     const file = event.target.files[0]
-    preview('')
+    const assign = (data) => (index ? updateColor(index, { photo: data }) : preview(data))
+    assign('')
     fail('')
     wait(true)
     try {
-      if (file) preview(await upload(file))
+      if (file) assign(await upload(file))
     } catch (e) {
       fail(e.message)
     } finally {
@@ -306,11 +315,13 @@ function CreateProduct() {
         ...data,
         price: Number(data.price),
         photo: image,
+        finishes: finishes.map(({ color, swatch, photo }) => ({ color, swatch, photo })),
         specs,
       })
       form.reset()
       set([['', '']])
       preview('')
+      setFinishes([])
       show(p)
       await refreshProducts()
       flash('Товар добавлен в каталог')
@@ -412,12 +423,67 @@ function CreateProduct() {
             />
           </div>
         </label>
+        {finishes.map((f, i) => (
+          <fieldset key={f.key} className="finish-edit" disabled={busy}>
+            <legend>{i === 0 ? 'Цвет основного фото' : 'Цвет ' + (i + 1)}</legend>
+            <div className="row">
+              <input
+                type="color"
+                aria-label={'Образец ' + (i + 1)}
+                value={f.swatch}
+                onChange={(e) => updateColor(i, { swatch: e.target.value })}
+              />
+              <input
+                className="field"
+                aria-label={'Название цвета ' + (i + 1)}
+                placeholder="Название цвета"
+                value={f.color}
+                onChange={(e) => updateColor(i, { color: e.target.value })}
+                required
+                maxLength={45}
+              />
+              {i > 0 && (
+                <button
+                  type="button"
+                  className="delete"
+                  aria-label={'Убрать цвет ' + (i + 1)}
+                  onClick={() =>
+                    setFinishes((old) => (old.length === 2 ? [] : old.filter((_, j) => i !== j)))
+                  }
+                >
+                  <Trash2 size={17} />
+                </button>
+              )}
+            </div>
+            {i > 0 && (
+              <label className="extra-photo">
+                {f.photo && <img src={f.photo} alt={f.color} />}
+                <input
+                  type="file"
+                  aria-label={'Фото цвета ' + (i + 1)}
+                  accept="image/png,image/jpeg,image/webp"
+                  required
+                  onChange={(e) => fileChange(e, i)}
+                />
+              </label>
+            )}
+          </fieldset>
+        ))}
+        {finishes.length < 8 && (
+          <button className="link mt-4" disabled={busy} type="button" onClick={addColor}>
+            <Plus size={16} />
+            {finishes.length ? 'Ещё цвет' : 'Добавить варианты цвета'}
+          </button>
+        )}
         {error && (
           <p className="danger" role="alert">
             {error}
           </p>
         )}
-        <button className="primary mt-6" disabled={busy || !image}>
+        <button
+          className="primary mt-6"
+          disabled={busy || !image || finishes.slice(1).some((f) => !f.photo)}
+        >
           Добавить в каталог
         </button>
         {created && (
