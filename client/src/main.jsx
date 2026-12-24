@@ -8,6 +8,8 @@ import './style.css'
 import { Provider, useShop } from './shop'
 import { Header, Home, Catalog, Product, Blank } from './Store'
 import { Cart, Account, Receipt } from './Orders'
+import { Admin, AdminBar } from './Admin'
+import './management.css'
 
 function Member({ children }) {
   const { user, auth } = useShop()
@@ -37,19 +39,21 @@ function App() {
         glass.style.setProperty('--glow', event.clientX - bounds.left + 'px')
       }}
     >
-      <svg width="0" height="0" aria-hidden="true" className="absolute">
-        <defs>
-          <filter id="white-studio" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -5 -5 -5 15 0" />
-          </filter>
-        </defs>
-      </svg>
       <Header />
+      <AdminBar />
       <main key={location.pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/product/:id" element={<Product />} />
+          <Route
+            path="/admin"
+            element={
+              <Member>
+                <Admin />
+              </Member>
+            }
+          />
           <Route
             path="/favorites"
             element={

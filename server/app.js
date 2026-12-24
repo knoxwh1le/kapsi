@@ -3,8 +3,9 @@ import jwt from 'jsonwebtoken'
 import bcrypt from 'bcrypt'
 import { products, variants } from './catalog.js'
 import { secret } from './db.js'
+import { management, registerProducts, publicCatalog, reviews } from './management.js'
 
-const profile = { id: true, email: true, name: true }
+const profile = { id: true, email: true, name: true, isRoot: true }
 const reject = (message, status = 400) => {
   throw Object.assign(new Error(message), { status })
 }
@@ -30,11 +31,13 @@ async function cart(db, userId) {
   }
 }
 
-export function createApp(db) {
+export async function createApp(db) {
+  await registerProducts(db)
   const app = express()
   app.disable('x-powered-by')
   const api = express.Router()
   app.use('/api', api)
+  api.use('/admin/products', express.json({ limit: '1500kb' }))
   api.use(express.json({ limit: '8kb' }))
   api.use(async (req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -44,13 +47,27 @@ export function createApp(db) {
     )
       reject('Некорректный запрос', 400)
     const token = req.headers.cookie?.match(/(?:^|; *)kapsi=([^;]+)/)?.[1]
-    let id
+    if (
+      ['/cart', '/me', '/login', '/favorite', '/order'].includes(req.path) ||
+      req.path.startsWith('/reviews/')
+    )
+      await registerProducts(db)
+    let payload
     if (token) {
       try {
-        id = jwt.verify(token, secret, { algorithms: ['HS256'] }).id
+        payload = jwt.verify(token, secret, { algorithms: ['HS256'] })
       } catch {}
     }
-    if (id) req.user = await db.user.findUnique({ where: { id }, select: profile })
+    if (payload?.id) {
+      const account = await db.user.findUnique({
+        where: { id: payload.id },
+        select: { ...profile, blocked: true, sessionVersion: true },
+      })
+      if (account && !account.blocked && account.sessionVersion === (payload.version ?? 0)) {
+        const { sessionVersion, blocked, ...user } = account
+        req.user = user
+      } else res.clearCookie('kapsi', cookie)
+    }
     next()
   })
   async function state(res, user) {
@@ -62,7 +79,10 @@ export function createApp(db) {
     ])
     return res.json({ user, cart: basket, favorites: favorites.map((x) => x.product), orders })
   }
-  api.get('/products', (req, res) => res.json(products))
+  publicCatalog(api, db, reject)
+  api.get('/session', (req, res) =>
+    res.json({ id: req.user?.id ?? null, isRoot: req.user?.isRoot ?? false }),
+  )
   api.get('/me', (req, res) => state(res, req.user))
   api.post('/logout', (req, res) => res.clearCookie('kapsi', cookie).json({ user: null }))
   api.post(['/register', '/login'], async (req, res) => {
@@ -73,9 +93,11 @@ export function createApp(db) {
       reject('Проверьте адрес почты')
     if (typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password) > 72)
       reject('Пароль должен содержать от 6 символов и не более 72 байт')
-    let user
+    let user,
+      version = 0
     if (req.path === '/register') {
       if (!name || name.length > 60) reject('Введите имя до 60 символов')
+      if (name.toLowerCase() === 'root') reject('Это имя зарезервировано')
       user = await db.user.create({
         data: { name, email, password: await bcrypt.hash(password, 11) },
         select: profile,
@@ -84,9 +106,11 @@ export function createApp(db) {
       const account = await db.user.findUnique({ where: { email } })
       if (!account || !(await bcrypt.compare(password, account.password)))
         reject('Почта или пароль не совпадают', 401)
-      user = { id: account.id, name: account.name, email }
+      if (account.blocked) reject('Аккаунт заблокирован администратором', 403)
+      version = account.sessionVersion
+      user = { id: account.id, name: account.name, email, isRoot: account.isRoot }
     }
-    res.cookie('kapsi', jwt.sign({ id: user.id }, secret, { expiresIn: '7d' }), {
+    res.cookie('kapsi', jwt.sign({ id: user.id, version }, secret, { expiresIn: '7d' }), {
       ...cookie,
       maxAge: 604800000,
     })
@@ -99,9 +123,12 @@ export function createApp(db) {
   // Serialize writes for the same account, including checkout from two tabs.
   const locked = (id, fn) =>
     db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${id} FOR UPDATE`
+      const [owner] = await tx.$queryRaw`SELECT blocked FROM "User" WHERE id = ${id} FOR UPDATE`
+      if (!owner || owner.blocked) reject('Нет доступа', 403)
       return fn(tx)
     })
+  reviews(api, db, reject)
+  management(api, db, reject)
   api.post('/cart', async (req, res) => {
     const userId = req.user.id
     const { sku, delta } = req.body
@@ -142,7 +169,8 @@ export function createApp(db) {
       const signature = current.lines.map((l) => [l.sku, l.quantity, l.price])
       if (JSON.stringify(signature) !== JSON.stringify(req.body.items))
         reject('Корзина изменилась. Обновите страницу и проверьте заказ', 409)
-      const saved = await tx.order.create({ data: { userId, ...current } })
+      if (current.total > 2147483647) reject('Разделите заказ на несколько частей')
+      const saved = await tx.order.create({ data: { userId, ...current, seen: false } })
       await tx.cartItem.deleteMany({ where: { userId } })
       return saved
     })
@@ -153,15 +181,13 @@ export function createApp(db) {
     if (err.code === 'P2002')
       return res.status(409).json({ error: 'Этот адрес уже зарегистрирован' })
     if (!err.status) console.error(err)
-    res
-      .status(err.status || 500)
-      .json({
-        error: err.type
-          ? 'Проверьте запрос'
-          : err.status
-            ? err.message
-            : 'Ошибка сервера. Попробуйте ещё раз',
-      })
+    res.status(err.status || 500).json({
+      error: err.type
+        ? 'Проверьте запрос'
+        : err.status
+          ? err.message
+          : 'Ошибка сервера. Попробуйте ещё раз',
+    })
   })
   return app
 }

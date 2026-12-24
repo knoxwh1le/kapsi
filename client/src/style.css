@@ -144,18 +144,6 @@ body {
 .card .pic img {
   filter: none;
 }
-.shell
-  img:is(
-    [src$='/92.webp'],
-    [src$='/91.webp'],
-    [src$='/93.webp'],
-    [src$='/75.webp'],
-    [src$='/72.webp'],
-    [src$='/73.webp'],
-    [src$='/74.webp']
-  ) {
-  filter: url(#white-studio);
-}
 .hero .wave:not(.front) {
   mask-image: linear-gradient(to bottom, transparent 0%, black 23%);
 }

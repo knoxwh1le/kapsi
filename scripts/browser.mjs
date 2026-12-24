@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '../node_modules/.kapsi-client/index.js'
 import fs from 'node:fs'
 const base = 'http://127.0.0.1:' + (process.env.PORT || 5188)
 const emails = ['test-a-', 'test-b-'].map((prefix) => prefix + Date.now() + '@example.test')

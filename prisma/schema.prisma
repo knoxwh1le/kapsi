@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  output = "../node_modules/.kapsi-client"
 }
 
 datasource db {
@@ -8,13 +9,17 @@ datasource db {
 }
 
 model User {
-  id        Int        @id @default(autoincrement())
-  name      String
-  email     String     @unique
-  password  String
-  cart      CartItem[]
-  favorites Favorite[]
-  orders    Order[]
+  id             Int        @id @default(autoincrement())
+  name           String
+  email          String     @unique
+  password       String
+  isRoot         Boolean    @default(false)
+  blocked        Boolean    @default(false)
+  sessionVersion Int        @default(0)
+  reviews        Review[]
+  cart           CartItem[]
+  favorites      Favorite[]
+  orders         Order[]
 }
 
 model CartItem {
@@ -42,6 +47,30 @@ model Order {
   quantity  Int
   total     Int
   createdAt DateTime @default(now())
+  seen      Boolean  @default(true)
 
   @@index([userId, createdAt])
+  @@index([seen, id])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  product   String
+  userId    Int
+  author    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@unique([product, userId])
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  name      String
+  category  String
+  price     Int
+  specs     Json
+  image     Bytes
+  createdAt DateTime @default(now())
 }

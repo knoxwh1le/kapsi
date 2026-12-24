@@ -4,7 +4,7 @@ import express from 'express'
 import { createServer } from 'node:http'
 import path from 'node:path'
 const { db, close } = await openDatabase()
-const app = createApp(db)
+const app = await createApp(db)
 const server = createServer(app)
 const port = Number(process.env.PORT || 5188)
 let vite

@@ -20,6 +20,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { money, useShop, photo } from './shop'
 import { Lens, Wave } from './Glass'
 import { Helper } from './Helper'
+import { Reviews, Summary, Specs } from './Reviews'
 
 const categories = [
   'Все',
@@ -251,6 +252,8 @@ export function Grid({ items, home = false }) {
               </div>
               <div className="caption">
                 <h3>{p.name}</h3>
+                <p className="card-specs">{p.details}</p>
+                <Summary score={p.score} count={p.count} />
                 <strong>{money(p.price)}</strong>
               </div>
             </Link>
@@ -438,7 +441,10 @@ export function Product() {
             {p.category}
           </Link>
           <h1>{p.name}</h1>
-          <p>{p.details}</p>
+          <a className="inline-block mb-3" href="#reviews">
+            <Summary score={p.score} count={p.count} />
+          </a>
+          <Specs item={p} config={config} />
           {colors.length > 1 && (
             <fieldset>
               <legend>Цвет</legend>
@@ -483,6 +489,7 @@ export function Product() {
           )}
         </div>
       </div>
+      <Reviews item={p} />
     </section>
   )
 }

@@ -6,11 +6,14 @@ import { X, Check, AlertCircle } from 'lucide-react'
 const Shop = createContext(null)
 export const useShop = () => useContext(Shop)
 export const money = (n) => n.toLocaleString('ru-RU').replaceAll(' ', ' ') + ' ₸'
-export const photo = (id) => '/images/' + id + '.webp'
+export const photo = (id) =>
+  typeof id === 'string' && id.startsWith('upload-')
+    ? '/api/images/' + id.slice(7)
+    : '/images/' + id + '.webp'
 export const empty = { quantity: 0, total: 0, lines: [] }
 export const choice = (item) => [item.color, item.size].filter(Boolean).join(' · ')
 
-async function api(path, data) {
+export async function api(path, data) {
   const response = await fetch(
     '/api/' + path,
     data
@@ -35,6 +38,10 @@ export function Provider({ children }) {
   const [toast, notify] = useState(null)
   const [error, setError] = useState('')
   const [failed, setFailed] = useState(false)
+  const [alerts, setAlerts] = useState({ count: 0, last: null })
+  const [noticeError, setNoticeError] = useState(false)
+  const lastAlert = useRef(0)
+  const generation = useRef(0)
   const timer = useRef()
   const nav = useNavigate()
   const lock = useRef(false)
@@ -51,6 +58,58 @@ export function Provider({ children }) {
       })
       .catch(() => setFailed(true))
   }, [])
+  async function refreshProducts() {
+    const ticket = ++generation.current
+    const list = await api('products')
+    if (ticket === generation.current) setProducts(list)
+  }
+  useEffect(() => {
+    const update = () => refreshProducts().catch(() => {})
+    window.addEventListener('focus', update)
+    return () => window.removeEventListener('focus', update)
+  }, [])
+  useEffect(() => {
+    if (!user) return
+    let active = true,
+      request = false
+    async function poll() {
+      if (request) return
+      request = true
+      try {
+        const data = await api(user.isRoot ? 'admin/alerts' : 'session')
+        if (!active) return
+        if (!user.isRoot) {
+          if (!data.id) {
+            setAccount({})
+            flash('Сеанс завершён. Войдите снова', true)
+          } else if (data.id !== user.id || data.isRoot) location.reload()
+          return
+        }
+        setNoticeError(false)
+        setAlerts(data)
+        if (data.last && data.last.id > lastAlert.current) {
+          lastAlert.current = data.last.id
+          flash('Новый заказ № ' + data.last.id + ' · ' + money(data.last.total))
+        }
+      } catch (e) {
+        if (!active) return
+        if (e.status === 401 || e.status === 403) setAccount({})
+        else setNoticeError(true)
+      } finally {
+        request = false
+      }
+    }
+    poll()
+    const interval = setInterval(poll, user.isRoot ? 5000 : 15000)
+    window.addEventListener('focus', poll)
+    return () => {
+      active = false
+      clearInterval(interval)
+      window.removeEventListener('focus', poll)
+      lastAlert.current = 0
+      setAlerts({ count: 0, last: null })
+    }
+  }, [user?.id, user?.isRoot])
   function auth(action = {}) {
     setError('')
     prompt(action)
@@ -137,6 +196,11 @@ export function Provider({ children }) {
     <Shop.Provider
       value={{
         products,
+        refreshProducts,
+        alerts,
+        setAlerts,
+        noticeError,
+        flash,
         user,
         cart,
         orders,

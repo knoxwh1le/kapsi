@@ -131,6 +131,11 @@ export function Account() {
           <LogOut size={17} /> Выйти
         </button>
       </div>
+      {user.isRoot && (
+        <Link className="primary mt-5" to="/admin">
+          Управление магазином <ArrowRight size={18} />
+        </Link>
+      )}
       <h2 className="mt-10 mb-5">История заказов</h2>
       {orders.length ? (
         orders.map((o) => (

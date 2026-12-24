@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto'
 import path from 'node:path'
 import net from 'node:net'
 import { execFileSync } from 'node:child_process'
-import { PrismaClient } from '@prisma/client'
+import { PrismaClient } from '../node_modules/.kapsi-client/index.js'
 
 function localSecret(key) {
   fs.mkdirSync('.local', { recursive: true })

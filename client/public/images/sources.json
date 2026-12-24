@@ -59,9 +59,10 @@
   "68": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MXK83",
   "69": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MXK93",
   "71": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-card-40-s11-202509",
-  "72": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-card-40-s12-202609",
-  "74": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-compare-se-202409",
-  "75": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-compare-ultra2-202409",
+  "72": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MJVV4ref_VW_34FR_NCE+watch-case-46-aluminum-black-nc-s12_VW_34FR+watch-face-46-aluminum-black-s12_VW_34FR?wid=960&hei=960&fmt=png-alpha",
+  "73": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MKAQ4_VW_34FR+watch-case-49-titanium-black-ultra4_VW_34FR+watch-face-49-ultra4_VW_34FR_GEO_US?wid=800&fmt=png-alpha",
+  "74": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MJUL4ref_VW_34FR+watch-case-40-aluminum-midnight-nc-se3_VW_34FR+watch-face-40-aluminum-midnight-se3_VW_34FR?wid=960&hei=960&fmt=png-alpha",
+  "75": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MT5J3ref_VW_34FR+watch-49-titanium-ultra2_VW_34FR+watch-face-49-alpine-ultra2_VW_34FR?wid=960&hei=960&fmt=png-alpha",
   "76": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/iphone-13-mini-pink-select-2021",
   "77": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/iphone-13-pro-blue-select",
   "78": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/iphone-13-pro-max-green-select",
@@ -73,11 +74,18 @@
   "86": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MK7R4",
   "87": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MKD14",
   "88": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/vision-pro-kit-witb-202510",
-  "91": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-compare-s11-202509",
-  "92": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-compare-series10-202409",
-  "93": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-compare-ultra3-202509",
+  "91": [
+    "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MJVV4ref_VW_34FR_NCE?wid=800&fmt=png-alpha",
+    "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-case-46-aluminum-spacegray-nc-s11_VW_34FR?wid=800&fmt=png-alpha",
+    "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-face-46-aluminum-spacegray-s11_VW_34FR?wid=800&fmt=png-alpha"
+  ],
+  "92": [
+    "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MJV74ref_VW_34FR_NCE?wid=800&fmt=png-alpha",
+    "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-case-42-aluminum-jetblack-nc-s10_VW_34FR?wid=800&fmt=png-alpha",
+    "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-face-42-aluminum-jetblack-s10_VW_34FR?wid=800&fmt=png-alpha"
+  ],
+  "93": "https://theapplewiki.com/images/applewiki/9/98/Apple_Watch_Ultra_3.png",
   "94": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/iphone-14-pro-deeppurple-select",
   "95": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/iphone-14-pro-max-gold-select",
-  "96": "https://cdsassets.apple.com/live/SZLF0YNV/images/sp/111343_mac-pro-2023.png",
-  "73": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/watch-card-40-ultra4-202609"
+  "96": "https://cdsassets.apple.com/live/SZLF0YNV/images/sp/111343_mac-pro-2023.png"
 }
