@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="260" viewBox="0 0 1500 260" preserveAspectRatio="none">
+<defs>
+<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+<stop stop-color="#b0e2ff" stop-opacity="0"/><stop offset=".16" stop-color="#c0eaff"/>
+<stop offset=".3" stop-color="#7dc6ff"/><stop offset=".4" stop-color="#fbffff"/>
+<stop offset=".57" stop-color="#4499fc"/><stop offset=".7" stop-color="#b8dfff"/>
+<stop offset=".9" stop-color="#e5f7ff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="f"><stop stop-color="#fff"/><stop offset=".32" stop-color="#7cbeff"/><stop offset=".58" stop-color="#e4fcff"/><stop offset=".84" stop-color="#afdfff"/><stop offset="1" stop-color="#59aafa"/></linearGradient>
+</defs>
+<path d="M-50 4 Q252 223 535 144 T1040 138 T1560 0 L1550 95 Q1270 286 990 194 T485 204 T-50 58" fill="url(#blue)"/>
+<path d="M-50 8 C326 327 575 0 874 98 S1310 205 1540 48 C1160 363 921 23 642 124 S158 249 -50 8" fill="url(#f)"/>
+<path d="M-50 10 C326 327 575 0 874 98 S1310 205 1540 48" stroke="#fff" stroke-width="5" fill="none"/>
+<path d="M-50 38 Q227 248 594 131 T1050 160 T1560 10" stroke="#fff" stroke-width="2" fill="none"/>
+</svg>
