@@ -94,6 +94,25 @@ try {
   const send = () => request.post(base + '/api/order', { data: { items } })
   const responses = await Promise.all([send(), send()])
   assert.deepEqual(responses.map((r) => r.status()).sort(), [200, 409])
+
+  // Пример покупки из README. Обе позиции должны перейти в чек без изменений.
+  await page.goto(base)
+  await click('Добавить в корзину — AirPods Pro 2')
+  await page.getByRole('button', { name: 'Корзина, 1' }).waitFor()
+  await click('Добавить в корзину — Apple Watch Series 10')
+  await click('Корзина, 2')
+  await page.locator('.line').filter({ hasText: 'AirPods Pro 2' }).getByLabel('Увеличить').click()
+  await show('Итого · 3 шт.')
+  await show('459 970 ₸')
+  await click('Оформить заказ')
+  await show('Заказ оформлен')
+  await show('Итого · 3 шт.')
+  await show('459 970 ₸')
+  await account()
+  await page.locator('.order').first().click()
+  await show('459 970 ₸')
+  await click('Корзина, 0')
+  await show('В корзине пока пусто')
   console.log(
     'PASS: accounts, isolation, favorites, cart, totals, receipt, reload, budget, variants, stale and duplicate checkout',
   )

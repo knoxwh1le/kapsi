@@ -53,6 +53,8 @@ model Order {
   @@index([seen, id])
 }
 
+// Таблицы полной версии остаются в схеме, чтобы db push сохранил данные при смене ветки.
+// В учебной версии используются только User, CartItem, Favorite и Order.
 model Review {
   id        Int      @id @default(autoincrement())
   product   String

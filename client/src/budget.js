@@ -1,44 +1,47 @@
-const categories = [
-  [/iphone|айфон|смартфон|телефон/i, 'iPhone'],
-  [/mac|макбук|ноутбук|компьютер/i, 'Mac'],
-  [/ipad|айпад|планшет/i, 'iPad'],
-  [/науш|airpods|эйрпод/i, 'AirPods'],
-  [/час|watch/i, 'Apple Watch'],
-  [/колонк|homepod|телевизор|приставк/i, 'ТВ и дом'],
-  [/vision|гарнитур/i, 'Vision'],
-  [/чехол|заряд|кабел|клавиатур|мышь|стилус|аксессуар/i, 'Аксессуары'],
-]
-const intent = [
+// Проверяем аксессуары первыми, чтобы «чехол для айфона» нашёл чехол.
+const types = [
   [/чехол/i, /чехол/i],
-  [/кабел/i, /кабел/i],
+  [/кабел/i, /кабель/i],
   [/заряд|адаптер/i, /заряд|адаптер/i],
   [/стилус|pencil/i, /pencil/i],
   [/клавиатур/i, /keyboard/i],
   [/мышь|мышк/i, /mouse/i],
+  [/ремеш/i, /ремеш/i],
   [/ноутбук|макбук|macbook/i, /macbook/i],
   [/колонк|homepod/i, /homepod/i],
   [/приставк|apple tv/i, /apple tv/i],
 ]
+
+const categories = [
+  [/iphone|айфон|телефон|смартфон/i, 'iPhone'],
+  [/mac|компьютер/i, 'Mac'],
+  [/ipad|айпад|планшет/i, 'iPad'],
+  [/науш|airpods|эйрпод/i, 'AirPods'],
+  [/час|watch/i, 'Apple Watch'],
+  [/телевизор/i, 'ТВ и дом'],
+  [/vision|гарнитур/i, 'Vision'],
+  [/аксессуар/i, 'Аксессуары'],
+]
+
 export function recommend(products, input) {
-  const s = input
-    .toLowerCase()
-    .replace(/(\d)[\s  ]+(?=\d{3}(?!\d))/g, '$1')
-    .replace(/(\d)[.,](\d{3})(?!\d)/g, '$1$2')
-  const amounts = Array.from(s.matchAll(/(\d+(?:[.,]\d+)?)\s*(млн|миллион|тыс|[kк])?/gi))
-  const match = amounts.findLast((m) => m[2] || Number(m[1]) >= 1000) ?? amounts.at(-1)
-  if (!match) return { message: 'Укажите бюджет в тенге. Например, «наушники до 130 тысяч».' }
-  const budget =
-    Number(match[1].replace(',', '.')) * (match[2] ? (match[2].startsWith('м') ? 1e6 : 1e3) : 1)
-  const type = intent.find(([re]) => re.test(s))?.[1]
-  const category = categories.find(([re]) => re.test(s))?.[1]
-  const filtered = products.filter((p) =>
-    type ? type.test(p.name) : !category || p.category === category,
-  )
-  const options = filtered.filter((p) => p.price <= budget).sort((a, b) => b.price - a.price)
-  const unique = Array.from(new Set(options.map((x) => x.category))).map((cat) =>
-    options.find((x) => x.category === cat),
-  )
-  const items = [...new Set([...unique, ...options])].slice(0, 3)
-  const min = Math.min(...filtered.map((p) => p.price))
-  return { budget, items, min, category }
+  // Отделяем бюджет от номера модели в запросе «iPhone 16 до 400 тыс».
+  const text = input.replace(/(\d)[\s.,]+(?=\d{3}\b)/g, '$1')
+  const numbers = text.match(/\d+([.,]\d+)?\s*(млн|миллион|тыс|[кk](?![а-яa-z]))?/gi)
+  if (!numbers) return { items: [], message: 'Укажите сумму в тенге' }
+  const amount = numbers.findLast((n) => /[а-яk]/i.test(n) || Number(n) >= 1000) || numbers.at(-1)
+  let budget = parseFloat(amount.replace(',', '.'))
+  if (/млн|миллион/i.test(amount)) budget *= 1000000
+  if (/тыс|к|k/i.test(amount)) budget *= 1000
+
+  // Из подходящих по цене моделей показываем три ближайшие к бюджету.
+  const type = types.find(([pattern]) => pattern.test(input))?.[1]
+  const category = categories.find(([pattern]) => pattern.test(input))?.[1]
+  const items = products
+    .filter((p) => (type ? type.test(p.name) : !category || p.category === category))
+    .filter((p) => p.price <= budget)
+    .sort((a, b) => b.price - a.price)
+    .slice(0, 3)
+
+  if (!items.length) return { items, message: 'В этом бюджете нет подходящих товаров' }
+  return { items, budget }
 }

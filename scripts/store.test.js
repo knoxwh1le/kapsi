@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { products, variants } from '../server/catalog.js'
+import { products, variants, calculateCart } from '../server/catalog.js'
 import { recommend } from '../client/src/budget.js'
 
 test('Catalog has unique IDs, valid images and positive prices', () => {
@@ -67,4 +67,27 @@ test('Recommendations respect category and price', () => {
   assert.deepEqual(recommend(products, 'ноутбук до 350 тысяч').items, [])
   assert.equal(recommend(products, 'зарядка для iPhone до 30 000').items[0].category, 'Аксессуары')
   assert.ok(recommend(products, 'хочу телефон').message)
+})
+
+test('Корзина суммирует количество и цены всех позиций', () => {
+  const rows = [
+    { sku: 'podspro2-5-0', quantity: 2 },
+    { sku: 's10-92-0', quantity: 1 },
+  ]
+  const cart = calculateCart(rows)
+  assert.equal(cart.quantity, 3)
+  assert.equal(cart.lines[0].subtotal, 239980)
+  assert.equal(cart.total, 459970)
+  assert.deepEqual(calculateCart([]), { lines: [], total: 0, quantity: 0 })
+})
+
+test('Подбор различает ноутбуки, аксессуары и сами устройства', () => {
+  assert.ok(
+    recommend(products, 'макбук до 900 000').items.every((p) => p.name.startsWith('MacBook')),
+  )
+  assert.equal(
+    recommend(products, 'чехол для айфона до 100 000').items[0].name,
+    'Чехол для iPhone 18 Pro',
+  )
+  assert.ok(recommend(products, 'до 1 000 000 ₸').items.length <= 3)
 })

@@ -1,158 +1,136 @@
 import { Link, useParams } from 'react-router-dom'
-import { LogOut, Plus, Minus, Trash2, Printer, ArrowRight, CheckCircle2 } from 'lucide-react'
-import { motion, AnimatePresence } from 'motion/react'
-import { money, choice, useShop, photo } from './shop'
-import { Blank } from './Store'
+import { Minus, Plus, Printer, Trash2 } from 'lucide-react'
+import { money, photo, description } from './format'
 
-const date = (value) =>
-  new Date(value).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })
-function Total({ value }) {
-  return (
-    <div className="sum">
-      <span>Итого · {value.quantity} шт.</span>
-      <strong>{money(value.total)}</strong>
-    </div>
-  )
+function date(order) {
+  return new Date(order.createdAt).toLocaleString('ru-RU')
 }
-function Rows({ value, edit = false }) {
-  const { change, busy } = useShop()
+
+// Одна и та же разметка для корзины и чека. Изменения доступны только в корзине.
+function Lines({ data, change, busy }) {
   return (
-    <div>
-      <AnimatePresence initial={false}>
-        {value.lines.map((l) => (
-          <motion.div className="line" key={l.sku} layout exit={{ opacity: 0, x: -16 }}>
-            <img width="76" src={photo(l.image)} alt="" />
-            <div className="line-info">
-              <Link to={'/product/' + l.id + '?sku=' + encodeURIComponent(l.sku)}>{l.name}</Link>
-              <p>{choice(l)}</p>
-              <small>
-                {money(l.price)} × {l.quantity}
-              </small>
-            </div>
-            {edit && (
-              <div className="stepper">
-                <button
-                  disabled={busy || l.quantity === 1}
-                  onClick={() => change(l.sku, -1)}
-                  aria-label="Уменьшить"
-                >
-                  <Minus size={16} />
-                </button>
-                <span>{l.quantity}</span>
-                <button
-                  disabled={busy || l.quantity === 10}
-                  onClick={() => change(l.sku)}
-                  aria-label="Увеличить"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            )}
-            <strong>{money(l.subtotal)}</strong>
-            {edit && (
+    <>
+      {data.lines.map((item) => (
+        <div className="line" key={item.sku}>
+          <img src={photo(item)} alt="" />
+          <div>
+            <h3>{item.name}</h3>
+            <p>{description(item)}</p>
+            <small>
+              {item.quantity} × {money(item.price)}
+            </small>
+          </div>
+          {change && (
+            <div className="row counter">
               <button
-                className="delete"
                 disabled={busy}
-                onClick={() => change(l.sku, 0)}
-                aria-label="Удалить товар"
+                aria-label="Уменьшить"
+                onClick={() => change('cart', { sku: item.sku, delta: -1 })}
               >
-                <Trash2 size={18} />
+                <Minus />
               </button>
-            )}
-          </motion.div>
-        ))}
-      </AnimatePresence>
-    </div>
-  )
-}
-export function Cart() {
-  const { cart, checkout, busy } = useShop()
-  if (!cart.quantity)
-    return (
-      <Blank title="В корзине пока пусто">Добавьте товар из каталога, чтобы оформить заказ.</Blank>
-    )
-  return (
-    <section className="section">
-      <h1>Корзина</h1>
-      <div className="basket">
-        <div className="surface panel">
-          <Rows value={cart} edit />
-        </div>
-        <aside className="surface panel">
-          <Total value={cart} />
-          <p>Демонстрационный заказ. Деньги не спишутся.</p>
-          <button className="primary w-full" disabled={busy} onClick={checkout}>
-            Оформить заказ <ArrowRight size={18} />
-          </button>
-        </aside>
-      </div>
-    </section>
-  )
-}
-export function Receipt() {
-  const { orders } = useShop(),
-    { id } = useParams()
-  const value = orders.find((o) => String(o.id) === id)
-  if (!value) return <Blank title="Чек не найден" />
-  return (
-    <section className="surface receipt panel">
-      <span className="logo">Kapsi</span>
-      <h1>Чек № {value.id}</h1>
-      <p>{date(value.createdAt)}</p>
-      <div className="confirmed">
-        <CheckCircle2 size={18} />
-        Заказ оформлен
-      </div>
-      <Rows value={value} />
-      <Total value={value} />
-      <p>Демонстрационный чек. Без оплаты и фискальной регистрации.</p>
-      <div className="flex flex-wrap items-center gap-5 mt-6">
-        <button className="primary" onClick={() => window.print()}>
-          <Printer size={18} />
-          Печать / PDF
-        </button>
-        <Link to="/account" className="link">
-          Мои заказы <ArrowRight size={18} />
-        </Link>
-      </div>
-    </section>
-  )
-}
-export function Account() {
-  const { user, logout, orders } = useShop()
-  return (
-    <section className="section">
-      <div className="surface panel flex items-center justify-between flex-wrap gap-5">
-        <div className="break-all">
-          <h1>{user.name}</h1>
-          <p>{user.email}</p>
-        </div>
-        <button onClick={logout} className="chip">
-          <LogOut size={17} /> Выйти
-        </button>
-      </div>
-      {user.isRoot && (
-        <Link className="primary mt-5" to="/admin">
-          Управление магазином <ArrowRight size={18} />
-        </Link>
-      )}
-      <h2 className="mt-10 mb-5">История заказов</h2>
-      {orders.length ? (
-        orders.map((o) => (
-          <Link key={o.id} className="surface panel history" to={'/receipt/' + o.id}>
-            <div>
-              <b>Заказ № {o.id}</b>
-              <p>{date(o.createdAt)}</p>
+              {item.quantity}
+              <button
+                disabled={busy}
+                aria-label="Увеличить"
+                onClick={() => change('cart', { sku: item.sku, delta: 1 })}
+              >
+                <Plus />
+              </button>
+              <button
+                disabled={busy}
+                aria-label="Удалить"
+                onClick={() => change('cart', { sku: item.sku, delta: 0 })}
+              >
+                <Trash2 />
+              </button>
             </div>
-            <Total value={o} />
-            <ArrowRight size={20} />
+          )}
+          <strong>{money(item.subtotal)}</strong>
+        </div>
+      ))}
+      <div className="between total">
+        <span>Итого · {data.quantity} шт.</span>
+        <strong>{money(data.total)}</strong>
+      </div>
+    </>
+  )
+}
+
+export function Cart({ cart, change, busy }) {
+  function checkout() {
+    const items = cart.lines.map((line) => [line.sku, line.quantity, line.price])
+    change('order', { items })
+  }
+
+  return (
+    <section className="panel glass">
+      <h1>Корзина</h1>
+      {cart.quantity === 0 ? (
+        <>
+          <p>В корзине пока пусто</p>
+          <Link className="primary" to="/catalog">
+            К покупкам
           </Link>
-        ))
+        </>
       ) : (
-        <Blank title="Здесь появятся ваши заказы">
-          После оформления вы сможете открыть и распечатать чек.
-        </Blank>
+        <>
+          <Lines data={cart} change={change} busy={busy} />
+          <button className="primary" disabled={busy} onClick={checkout}>
+            Оформить заказ
+          </button>
+        </>
       )}
+    </section>
+  )
+}
+
+export function Account({ user, orders, logout }) {
+  return (
+    <section className="panel glass">
+      <div className="between">
+        <h1>{user.name}</h1>
+        <button className="chip" onClick={logout}>
+          Выйти
+        </button>
+      </div>
+      <p>{user.email}</p>
+      <h2>Мои заказы</h2>
+      {!orders.length && <p>Заказов пока нет</p>}
+      {orders.map((order) => (
+        <Link className="between order" key={order.id} to={'/receipt/' + order.id}>
+          <span>
+            Чек №{order.id}
+            <small>{date(order)}</small>
+          </span>
+          <strong>{money(order.total)}</strong>
+        </Link>
+      ))}
+    </section>
+  )
+}
+
+export function Receipt({ orders }) {
+  const { id } = useParams()
+  const order = orders.find((order) => order.id === Number(id))
+  if (!order) return <h1>Чек не найден</h1>
+
+  return (
+    <section className="panel glass">
+      <h1>Заказ оформлен</h1>
+      <p>
+        Kapsi · Чек №{order.id} · {date(order)}
+      </p>
+      <Lines data={order} />
+      <div className="row">
+        <button className="primary" onClick={() => window.print()}>
+          <Printer />
+          Печать
+        </button>
+        <Link className="link" to="/account">
+          Мои заказы
+        </Link>
+      </div>
     </section>
   )
 }
