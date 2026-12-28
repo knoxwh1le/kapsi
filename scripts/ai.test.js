@@ -25,6 +25,8 @@ test('ИИ видит только доступные варианты, а це�
   assert.equal(sent.url, 'https://openrouter.ai/api/v1/chat/completions')
   assert.equal(sent.headers.Authorization, 'Bearer test-key')
   assert.equal(sent.body.model, settings.model)
+  assert.equal(sent.body.reasoning.enabled, false)
+  assert.equal(sent.body.max_tokens, 4096)
   assert.equal(sent.body.response_format.type, 'json_schema')
   const data = JSON.parse(sent.body.messages[1].content)
   assert.deepEqual(Object.keys(data), ['query', 'budget', 'catalog'])
@@ -59,6 +61,7 @@ test('Недоступность OpenRouter или неверный ответ �
   const requests = [
     async () => new Response('test-key', { status: 401 }),
     async () => new Response('', { status: 429 }),
+    async () => Response.json({ choices: [{ finish_reason: 'length', message: {} }] }),
     async () => {
       throw new Error('test-key')
     },

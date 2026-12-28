@@ -42,7 +42,9 @@ async function askOpenRouter(query, budget, catalog, { key, model }, request) {
     signal: AbortSignal.timeout(25000),
     body: JSON.stringify({
       model,
-      max_tokens: 1200,
+      // Некоторые бесплатные модели расходуют весь короткий лимит до выдачи JSON.
+      max_tokens: model === 'openrouter/free' ? 4096 : 1200,
+      reasoning: model === 'openrouter/free' ? { enabled: false } : undefined,
       provider: { require_parameters: true },
       messages: [
         { role: 'system', content: instructions },
