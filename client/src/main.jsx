@@ -191,7 +191,10 @@ function App() {
       )}
       {budgetOpen && (
         <Modal close={() => setBudgetOpen(false)}>
-          <Budget products={products} close={() => setBudgetOpen(false)} />
+          <Budget
+            suggest={(query) => api('recommend', { query })}
+            close={() => setBudgetOpen(false)}
+          />
         </Modal>
       )}
       {message && (

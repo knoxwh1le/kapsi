@@ -1,8 +1,15 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart, Plus } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Plus,
+  Sparkles,
+} from 'lucide-react'
 import { money, photo } from './format'
-import { recommend } from './budget'
 import colors from './colors.json'
 
 const slides = [
@@ -243,47 +250,88 @@ export function Product({ products, add, favorites, like }) {
   )
 }
 
-export function Budget({ products, close }) {
+export function Budget({ suggest, close }) {
   const [query, setQuery] = useState('')
   const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
   const example = 'Наушники до 130 000 ₸'
-  function suggest(text) {
+
+  async function submit(text) {
+    if (loading || !text.trim()) return
     setQuery(text)
-    setResult(recommend(products, text))
+    setResult(null)
+    setLoading(true)
+    try {
+      setResult(await suggest(text))
+    } catch {
+      setResult({ message: 'Не удалось связаться с магазином. Попробуйте ещё раз.', items: [] })
+    } finally {
+      setLoading(false)
+    }
   }
   return (
     <>
-      <h2>Подбор по бюджету</h2>
+      <h2>Помощник Kapsi</h2>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          suggest(query)
+          submit(query)
         }}
       >
         <label>
-          Что ищете и на какую сумму?
-          <input
+          Для чего нужна техника и какой у вас бюджет?
+          <textarea
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Например, айфон до 300 тысяч"
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setResult(null)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                submit(query)
+              }
+            }}
+            rows={3}
+            maxLength={400}
+            disabled={loading}
+            placeholder="Например, нужен айфон до 400 тысяч для съёмки видео"
             required
           />
+          <small>
+            Текст запроса может быть отправлен в OpenRouter. Не указывайте личные данные.
+          </small>
         </label>
-        <button className="primary">Подобрать</button>
+        <button className="primary" disabled={loading || !query.trim()}>
+          {loading ? 'Подбираю варианты…' : 'Подобрать'}
+        </button>
       </form>
-      {!result && (
-        <button className="link" onClick={() => suggest(example)}>
+      {!result && !loading && (
+        <button className="link" onClick={() => submit(example)}>
           {example}
         </button>
       )}
       {result && (
-        <div className="messages">
+        <div className="messages" aria-live="polite">
+          {result.source === 'ai' && (
+            <small className="ai">
+              <Sparkles /> ИИ · OpenRouter
+            </small>
+          )}
+          {result.source === 'local' && <small>{result.note}. Подбор по каталогу без ИИ.</small>}
           <p>{result.message || 'Подойдут модели до ' + money(result.budget)}</p>
           {result.items.map((item) => (
-            <Link className="row" key={item.id} to={'/product/' + item.id} onClick={close}>
+            <Link
+              key={item.id}
+              to={'/product/' + item.id + (item.sku ? '?sku=' + item.sku : '')}
+              onClick={close}
+            >
               <img src={photo(item)} alt="" />
-              {item.name}
+              <b>
+                {item.name} {item.size}
+              </b>
               <strong>{money(item.price)}</strong>
+              {item.reason && <small>{item.reason}</small>}
             </Link>
           ))}
         </div>

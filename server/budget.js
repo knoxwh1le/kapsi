@@ -23,16 +23,27 @@ const categories = [
   [/аксессуар/i, 'Аксессуары'],
 ]
 
-export function recommend(products, input) {
-  // Отделяем бюджет от номера модели в запросе «iPhone 16 до 400 тыс».
-  const text = input.replace(/(\d)[\s.,]+(?=\d{3}\b)/g, '$1')
-  const numbers = text.match(/\d+([.,]\d+)?\s*(млн|миллион|тыс|[кk](?![а-яa-z]))?/gi)
-  if (!numbers) return { items: [], message: 'Укажите сумму в тенге' }
-  const amount = numbers.findLast((n) => /[а-яk]/i.test(n) || Number(n) >= 1000) || numbers.at(-1)
+export function readBudget(input) {
+  // Не принимаем номера моделей, года выпуска, память и разрешение за бюджет.
+  const text = input
+    .replace(/(?:iphone|айфон|ipad|айпад|airpods)\s*\d{1,2}(?!\d|[кk])/gi, '')
+    .replace(/\d+\s*(гб|тб|gb|tb|мм|мп|год)/gi, '')
+    .replace(/\b[48][kк](?![a-zа-я])/gi, '')
+    .replace(/(\d)[\s.,]+(?=\d{3}\b)/g, '$1')
+  const numbers =
+    text.match(/\d+([.,]\d+)?\s*(млн|миллион|тыс|[кk](?![а-яa-z])|₸|тенге|тг)?/gi) || []
+  const amount = numbers.findLast((n) => /[а-яk₸]/i.test(n) || Number(n) >= 1000)
+  if (!amount) return null
   let budget = parseFloat(amount.replace(',', '.'))
   if (/млн|миллион/i.test(amount)) budget *= 1000000
   if (/тыс|к|k/i.test(amount)) budget *= 1000
+  return Number.isSafeInteger(budget) && budget > 0 ? budget : null
+}
 
+// Резервный подбор без обращения к OpenRouter.
+export function recommend(products, input) {
+  const budget = readBudget(input)
+  if (!budget) return { items: [], message: 'Укажите бюджет в тенге цифрами' }
   // Из подходящих по цене моделей показываем три ближайшие к бюджету.
   const type = types.find(([pattern]) => pattern.test(input))?.[1]
   const category = categories.find(([pattern]) => pattern.test(input))?.[1]

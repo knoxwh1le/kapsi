@@ -108,12 +108,25 @@ dialog::backdrop { background: #0b254c52; }
 dialog h2 { font-size: 26px; margin-right: 18px; }
 .close { position: absolute; top: 20px; right: 14px; }
 label { display: block; margin: 20px 0; font-size: 14px; }
-label input { display: block; width: 100%; background: white; border: 1px solid #c5dbf1; margin-top: 7px; border-radius: 12px; padding: 13px; font-size: 16px; }
+label input, label textarea { display: block; width: 100%; background: white; border: 1px solid #c5dbf1; margin-top: 7px; border-radius: 12px; padding: 13px; font: inherit; font-size: 16px; color: inherit; }
+dialog:has(textarea) { width: min(510px, 94vw); }
+label textarea { resize: vertical; line-height: 1.4; margin-bottom: 7px; }
+label small { display: block; font-size: 12px; }
 dialog .primary, dialog .link { width: 100%; border-radius: 26px; }
 dialog .link, .messages { margin-top: 14px; }
-.messages a { margin-top: 12px; font-size: 14px; }
-.messages strong { margin-left: auto; white-space: nowrap; }
-.messages img { width: 42px; height: 42px; }
+.messages .ai { display: flex; align-items: center; gap: 6px; color: var(--blue); font-weight: 600; }
+.messages p { margin: 8px 0; font-weight: 600; }
+.messages a { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 4px 10px; background: #fff; padding: 12px; border-radius: 16px; margin-top: 10px; font-size: 14px; }
+.messages a:hover { box-shadow: 0 0 0 1px var(--blue); }
+.messages strong { white-space: nowrap; color: var(--blue); }
+.messages img { grid-row: 1 / span 2; width: 42px; height: 42px; }
+.messages a small { grid-column: 2 / -1; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 440px) {
+  dialog:has(textarea) { padding: 20px; }
+  .messages a { grid-template-columns: 38px 1fr; }
+  .messages img { width: 38px; }
+  .messages a small { grid-column: 1 / -1; }
+}
 [role=alert] { color: #b62d46; margin-bottom: 10px; }
 .toast { position: fixed; bottom: 24px; left: 50%; translate: -50%; background: #122e50; color: white; border-radius: 24px; padding: 12px 22px; text-align: center; width: max-content; max-width: 90%; }
 .loading { text-align: center; margin-top: 25vh; color: var(--blue); }

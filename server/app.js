@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { secret } from './db.js'
 import { products, variants, calculateCart } from './catalog.js'
+import { suggest } from './ai.js'
 
 const cookie = { httpOnly: true, sameSite: 'strict', secure: process.env.SECURE_COOKIE === 'true' }
 
@@ -33,6 +34,14 @@ export function createApp(db) {
   })
 
   api.get('/products', (req, res) => res.json(products))
+
+  api.post('/recommend', async (req, res) => {
+    const { query } = req.body
+    if (typeof query !== 'string' || !query.trim() || query.length > 400) {
+      reject('Опишите покупку в пределах 400 символов')
+    }
+    res.json(await suggest(products, query.trim()))
+  })
 
   // После входа или регистрации браузер запоминает подписанный токен.
   api.post(['/register', '/login'], async (req, res) => {

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { products, variants, calculateCart } from '../server/catalog.js'
-import { recommend } from '../client/src/budget.js'
+import { recommend } from '../server/budget.js'
 
 test('Catalog has unique IDs, valid images and positive prices', () => {
   assert.equal(new Set(products.map((p) => p.id)).size, products.length)

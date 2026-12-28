@@ -72,8 +72,28 @@ try {
   await login(1, false)
   await page.goto(url)
   await show('Чек не найден')
+  // Фиксированный ответ для проверки интерфейса без расхода запросов OpenRouter.
+  await page.route('**/api/recommend', (route) =>
+    route.fulfill({
+      json: {
+        source: 'ai',
+        budget: 130000,
+        items: [
+          {
+            id: 'podspro2',
+            sku: 'podspro2-5-0',
+            name: 'AirPods Pro 2',
+            price: 119990,
+            image: 5,
+            reason: 'Шумоподавление пригодится в дороге.',
+          },
+        ],
+      },
+    }),
+  )
   await click('Помощник по бюджету')
   await click('Наушники до 130 000 ₸')
+  await show('Шумоподавление пригодится в дороге.')
   await page.locator('.messages a').first().click()
   await show('AirPods Pro 2')
   await page.goto(base + '/product/16')
