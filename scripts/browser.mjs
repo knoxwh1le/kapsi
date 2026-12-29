@@ -55,6 +55,10 @@ try {
   await click('Увеличить')
   await show('799 980 ₸')
   await logout()
+  const invalid = await page.request.post(base + '/api/login', {
+    data: { email: emails[0], password: crypto.randomUUID() },
+  })
+  assert.equal(invalid.status(), 401)
   await click('Войти')
   await login(1)
   await click('Корзина, 0')

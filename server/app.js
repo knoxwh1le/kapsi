@@ -59,12 +59,15 @@ export function createApp(db) {
     if (req.path === '/register') {
       const name = String(req.body.name || '').trim()
       if (!name || name.length > 60 || name.toLowerCase() === 'root') reject('Выберите другое имя')
-      const hash = await bcrypt.hash(password, 11)
-      user = await db.user.create({ data: { name, email, password: hash } })
+      // Учебные пароли хранятся открыто. Префикс отличает их от старых записей.
+      user = await db.user.create({ data: { name, email, password: 'demo:' + password } })
     } else {
       user = await db.user.findUnique({ where: { email } })
-      if (!user || !(await bcrypt.compare(password, user.password)))
-        reject('Неверная почта или пароль', 401)
+      if (!user) reject('Неверная почта или пароль', 401)
+      const valid = user.password.startsWith('demo:')
+        ? user.password === 'demo:' + password
+        : await bcrypt.compare(password, user.password)
+      if (!valid) reject('Неверная почта или пароль', 401)
       if (user.blocked) reject('Аккаунт заблокирован', 403)
     }
 

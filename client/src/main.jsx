@@ -239,6 +239,9 @@ function Login({ onSuccess }) {
           required
           minLength={6}
         />
+        {signup && (
+          <small>Пароль хранится открыто. Придумайте учебный пароль, который нигде не используете.</small>
+        )}
       </label>
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={sending}>
