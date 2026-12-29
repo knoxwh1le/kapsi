@@ -18,7 +18,7 @@ model User {
   sessionVersion Int        @default(0)
   reviews        Review[]
   cart           CartItem[]
-  favorites      Favorite[]
+  favorites      Favorite[] @ignore
   orders         Order[]
 }
 
@@ -31,7 +31,9 @@ model CartItem {
   @@id([userId, sku])
 }
 
+// Архивная таблица полной версии, исключена из Prisma Client.
 model Favorite {
+  @@ignore
   userId  Int
   product String
   user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -54,7 +56,7 @@ model Order {
 }
 
 // Таблицы полной версии остаются в схеме, чтобы db push сохранил данные при смене ветки.
-// В учебной версии используются только User, CartItem, Favorite и Order.
+// В учебной версии используются только User, CartItem и Order.
 model Review {
   id        Int      @id @default(autoincrement())
   product   String

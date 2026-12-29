@@ -1,27 +1,13 @@
-// Проверяем аксессуары первыми, чтобы «чехол для айфона» нашёл чехол.
-const types = [
-  [/чехол/i, /чехол/i],
-  [/кабел/i, /кабель/i],
-  [/заряд|адаптер/i, /заряд|адаптер/i],
-  [/стилус|pencil/i, /pencil/i],
-  [/клавиатур/i, /keyboard/i],
-  [/мышь|мышк/i, /mouse/i],
-  [/ремеш/i, /ремеш/i],
-  [/ноутбук|макбук|macbook/i, /macbook/i],
-  [/колонк|homepod/i, /homepod/i],
-  [/приставк|apple tv/i, /apple tv/i],
-]
-
 const categories = [
   [/iphone|айфон|телефон|смартфон/i, 'iPhone'],
-  [/mac|компьютер/i, 'Mac'],
-  [/ipad|айпад|планшет/i, 'iPad'],
+  [/mac|компьютер|ноутбук|макбук/i, 'Mac'],
   [/науш|airpods|эйрпод/i, 'AirPods'],
   [/час|watch/i, 'Apple Watch'],
-  [/телевизор/i, 'ТВ и дом'],
-  [/vision|гарнитур/i, 'Vision'],
-  [/аксессуар/i, 'Аксессуары'],
 ]
+
+// Запрос «чехол для айфона» не должен предлагать сам телефон.
+const unavailable =
+  /чехол|кабел|заряд|адаптер|стилус|pencil|клавиатур|мышь|мышк|ремеш|колонк|homepod|приставк|apple tv|ipad|айпад|планшет|телевизор|vision|аксессуар/i
 
 export function readBudget(input) {
   // Не принимаем номера моделей, года выпуска, память и разрешение за бюджет.
@@ -41,17 +27,16 @@ export function readBudget(input) {
 }
 
 // Резервный подбор без обращения к OpenRouter.
-export function recommend(products, input) {
-  const budget = readBudget(input)
+export function recommend(products, input, budget = readBudget(input)) {
   if (!budget) return { items: [], message: 'Укажите бюджет в тенге цифрами' }
   // Из подходящих по цене моделей показываем три ближайшие к бюджету.
-  const type = types.find(([pattern]) => pattern.test(input))?.[1]
   const category = categories.find(([pattern]) => pattern.test(input))?.[1]
-  const items = products
-    .filter((p) => (type ? type.test(p.name) : !category || p.category === category))
-    .filter((p) => p.price <= budget)
-    .sort((a, b) => b.price - a.price)
-    .slice(0, 3)
+  const items = unavailable.test(input)
+    ? []
+    : products
+        .filter((p) => p.price <= budget && (!category || p.category === category))
+        .sort((a, b) => b.price - a.price)
+        .slice(0, 3)
 
   if (!items.length) return { items, message: 'В этом бюджете нет подходящих товаров' }
   return { items, budget }

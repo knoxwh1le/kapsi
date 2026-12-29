@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { Heart, LayoutGrid, Search, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react'
-import { Catalog, Home, Product, Budget } from './Store'
+import { LayoutGrid, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react'
+import { Catalog, Product, Budget } from './Store'
 import { Account, Cart, Receipt } from './Orders'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -33,8 +33,9 @@ function App() {
 
   useEffect(() => {
     async function load() {
-      setAccount(await api('me'))
-      setProducts(await api('products'))
+      const [account, catalog] = await Promise.all([api('me'), api('products')])
+      setAccount(account)
+      setProducts(catalog)
     }
     load().catch(() => setLoadError('Не удалось загрузить магазин. Обновите страницу.'))
   }, [])
@@ -55,6 +56,7 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!message) return
     const timer = setTimeout(() => setMessage(''), 2400)
     return () => clearTimeout(timer)
   }, [message])
@@ -76,29 +78,23 @@ function App() {
       if (path === 'cart' && data.delta === 1) setMessage('Товар в корзине')
     } catch (error) {
       setMessage(error.message)
-      setAccount(await api('me').catch(() => ({ user: null })))
+      api('me')
+        .then(setAccount)
+        .catch(() => setMessage('Нет связи с магазином'))
     } finally {
       setBusy(false)
     }
   }
 
-  function search(event) {
-    event.preventDefault()
-    navigate('/catalog?q=' + encodeURIComponent(event.target.elements.q.value.trim()))
-  }
-
   if (!products.length) return <p className="loading">{loadError || 'Загрузка Kapsi…'}</p>
-  const { user, cart, favorites = [], orders = [] } = account
+  const { user, cart, orders = [] } = account
   const shop = {
     products,
-    favorites,
     add: (sku) => requireLogin(() => change('cart', { sku, delta: 1 })),
-    like: (product) =>
-      requireLogin(() => change('favorite', { product, liked: !favorites.includes(product) })),
   }
   return (
     <>
-      <header className="glass">
+      <header className="surface">
         <Link to="/" className="logo">
           Kapsi
         </Link>
@@ -106,19 +102,6 @@ function App() {
           <LayoutGrid />
           Каталог
         </Link>
-        <form className="search" onSubmit={search}>
-          <button aria-label="Найти">
-            <Search />
-          </button>
-          <input
-            name="q"
-            type="search"
-            key={location.search}
-            defaultValue={new URLSearchParams(location.search).get('q') || ''}
-            placeholder="Поиск по магазину"
-            aria-label="Поиск"
-          />
-        </form>
         <button
           className="nav helper"
           aria-label="Помощник по бюджету"
@@ -126,9 +109,6 @@ function App() {
         >
           <Sparkles />
           <span>Помощник</span>
-        </button>
-        <button aria-label="Избранное" onClick={() => requireLogin(() => navigate('/favorites'))}>
-          <Heart />
         </button>
         <button
           aria-label={user ? 'Личный кабинет' : 'Войти'}
@@ -147,12 +127,11 @@ function App() {
 
       <main key={location.pathname}>
         <Routes>
-          <Route path="/" element={<Home {...shop} />} />
+          <Route path="/" element={<Catalog {...shop} />} />
           <Route path="/catalog" element={<Catalog {...shop} />} />
           <Route path="/product/:id" element={<Product {...shop} />} />
           {user && (
             <>
-              <Route path="/favorites" element={<Catalog {...shop} onlyFavorites />} />
               <Route path="/cart" element={<Cart cart={cart} change={change} busy={busy} />} />
               <Route
                 path="/account"
@@ -192,7 +171,7 @@ function App() {
       {budgetOpen && (
         <Modal close={() => setBudgetOpen(false)}>
           <Budget
-            suggest={(query) => api('recommend', { query })}
+            suggest={(query) => api('advice', { query })}
             close={() => setBudgetOpen(false)}
           />
         </Modal>

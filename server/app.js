@@ -2,7 +2,7 @@ import express from 'express'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { secret } from './db.js'
-import { products, variants, calculateCart } from './catalog.js'
+import { products, bySku, calculateCart } from './catalog.js'
 import { suggest } from './ai.js'
 
 const cookie = { httpOnly: true, sameSite: 'strict', secure: process.env.SECURE_COOKIE === 'true' }
@@ -13,8 +13,8 @@ function reject(message, status = 400) {
 
 async function getCart(db, userId) {
   const rows = await db.cartItem.findMany({ where: { userId }, orderBy: { sku: 'asc' } })
-  // Дополнительные товары из админки остаются в корзине полной версии.
-  return calculateCart(rows.filter((row) => variants.has(row.sku)))
+  // Показываем только товары текущего каталога.
+  return calculateCart(rows.filter((row) => bySku.has(row.sku)))
 }
 
 export function createApp(db) {
@@ -35,12 +35,13 @@ export function createApp(db) {
 
   api.get('/products', (req, res) => res.json(products))
 
-  api.post('/recommend', async (req, res) => {
-    const { query } = req.body
-    if (typeof query !== 'string' || !query.trim() || query.length > 400) {
+  api.post(['/advice', '/recommend'], async (req, res) => {
+    const { query, budget } = req.body
+    const text = Number.isSafeInteger(budget) && budget > 0 ? String(budget) + ' ₸' : query
+    if (typeof text !== 'string' || !text.trim() || text.length > 400) {
       reject('Опишите покупку в пределах 400 символов')
     }
-    res.json(await suggest(products, query.trim()))
+    res.json(await suggest(products, text.trim()))
   })
 
   // После входа или регистрации браузер запоминает подписанный токен.
@@ -99,22 +100,11 @@ export function createApp(db) {
   api.get('/me', async (req, res) => {
     if (!req.user) return res.json({ user: null })
     const userId = req.user.id
-    const cart = await getCart(db, userId)
-    const favorites = await db.favorite.findMany({ where: { userId } })
-    const orders = await db.order.findMany({ where: { userId }, orderBy: { id: 'desc' } })
-    res.json({ user: req.user, cart, favorites: favorites.map((row) => row.product), orders })
-  })
-
-  api.post('/favorite', async (req, res) => {
-    const userId = req.user.id
-    const { product, liked } = req.body
-    if (!products.some((p) => p.id === product) || typeof liked !== 'boolean')
-      reject('Проверьте товар')
-    const data = { userId, product }
-    if (liked)
-      await db.favorite.upsert({ where: { userId_product: data }, create: data, update: {} })
-    else await db.favorite.deleteMany({ where: data })
-    res.json({ ok: true })
+    const [cart, orders] = await Promise.all([
+      getCart(db, userId),
+      db.order.findMany({ where: { userId }, orderBy: { id: 'desc' } }),
+    ])
+    res.json({ user: req.user, cart, orders })
   })
 
   // PostgreSQL выполняет изменения корзины одного покупателя по очереди.
@@ -128,12 +118,12 @@ export function createApp(db) {
   api.post('/cart', async (req, res) => {
     const userId = req.user.id
     const { sku, delta } = req.body
-    if (!variants.has(sku) || ![-1, 0, 1].includes(delta)) reject('Проверьте товар и количество')
+    if (!bySku.has(sku) || ![-1, 0, 1].includes(delta)) reject('Проверьте товар и количество')
     await changeCart(userId, async (tx) => {
       const where = { userId_sku: { userId, sku } }
       const row = await tx.cartItem.findUnique({ where })
       const quantity = (row?.quantity || 0) + delta
-      if (quantity > 10) reject('Можно добавить до 10 штук одного варианта')
+      if (quantity > 10) reject('Можно добавить до 10 штук одного товара')
       if (delta === 0 || quantity <= 0) await tx.cartItem.deleteMany({ where: { userId, sku } })
       else
         await tx.cartItem.upsert({ where, create: { userId, sku, quantity }, update: { quantity } })

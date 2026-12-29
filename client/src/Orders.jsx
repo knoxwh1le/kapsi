@@ -2,6 +2,12 @@ import { Link, useParams } from 'react-router-dom'
 import { Minus, Plus, Printer, Trash2 } from 'lucide-react'
 import { money, photo, description } from './format'
 
+const controls = [
+  { delta: -1, label: 'Уменьшить', Icon: Minus },
+  { delta: 1, label: 'Увеличить', Icon: Plus },
+  { delta: 0, label: 'Удалить', Icon: Trash2 },
+]
+
 function date(order) {
   return new Date(order.createdAt).toLocaleString('ru-RU')
 }
@@ -22,28 +28,18 @@ function Lines({ data, change, busy }) {
           </div>
           {change && (
             <div className="row counter">
-              <button
-                disabled={busy}
-                aria-label="Уменьшить"
-                onClick={() => change('cart', { sku: item.sku, delta: -1 })}
-              >
-                <Minus />
-              </button>
-              {item.quantity}
-              <button
-                disabled={busy}
-                aria-label="Увеличить"
-                onClick={() => change('cart', { sku: item.sku, delta: 1 })}
-              >
-                <Plus />
-              </button>
-              <button
-                disabled={busy}
-                aria-label="Удалить"
-                onClick={() => change('cart', { sku: item.sku, delta: 0 })}
-              >
-                <Trash2 />
-              </button>
+              {controls.map(({ delta, label, Icon }) => (
+                <span key={delta}>
+                  {delta === 1 && item.quantity}
+                  <button
+                    disabled={busy}
+                    aria-label={label}
+                    onClick={() => change('cart', { sku: item.sku, delta })}
+                  >
+                    <Icon />
+                  </button>
+                </span>
+              ))}
             </div>
           )}
           <strong>{money(item.subtotal)}</strong>
@@ -64,7 +60,7 @@ export function Cart({ cart, change, busy }) {
   }
 
   return (
-    <section className="panel glass">
+    <section className="panel surface">
       <h1>Корзина</h1>
       {cart.quantity === 0 ? (
         <>
@@ -87,7 +83,7 @@ export function Cart({ cart, change, busy }) {
 
 export function Account({ user, orders, logout }) {
   return (
-    <section className="panel glass">
+    <section className="panel surface">
       <div className="between">
         <h1>{user.name}</h1>
         <button className="chip" onClick={logout}>
@@ -116,7 +112,7 @@ export function Receipt({ orders }) {
   if (!order) return <h1>Чек не найден</h1>
 
   return (
-    <section className="panel glass">
+    <section className="panel surface">
       <h1>Заказ оформлен</h1>
       <p>
         Kapsi · Чек №{order.id} · {date(order)}

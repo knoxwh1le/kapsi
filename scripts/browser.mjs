@@ -1,10 +1,10 @@
-import { chromium } from 'playwright-core'
+﻿import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { PrismaClient } from '../node_modules/.kapsi-client/index.js'
 import fs from 'node:fs'
 const base = 'http://127.0.0.1:' + (process.env.PORT || 5188)
 const emails = ['test-a-', 'test-b-'].map((prefix) => prefix + Date.now() + '@example.test')
-const password = 'Kapsi-test-987'
+const password = crypto.randomUUID()
 const db = new PrismaClient({
   datasourceUrl:
     'postgresql://kapsi:' +
@@ -24,7 +24,7 @@ const account = () => click('Личный кабинет')
 const logout = async () => {
   await account()
   await click('Выйти')
-  await page.locator('.hero').waitFor()
+  await page.locator('.grid').waitFor()
 }
 async function login(i, signup = true) {
   if (signup) {
@@ -37,15 +37,20 @@ async function login(i, signup = true) {
   await page.locator('dialog').waitFor({ state: 'hidden' })
 }
 try {
+  const advice = await page.request.post(base + '/api/advice', { data: { budget: 100 } })
+  assert.equal(advice.status(), 200)
+  assert.deepEqual((await advice.json()).items, [])
   await page.goto(base)
   await page.locator('.card').first().waitFor()
   assert.equal(await page.locator('.card').count(), 4)
-  await click('Следующий слайд')
-  await page.locator('.slide1').waitFor()
+  assert.equal(await page.locator('.colors').count(), 0)
+  await page.goto(base + '/catalog?q=missing&category=missing')
+  assert.equal(await page.locator('input[type=search], select, .filters').count(), 0)
+  await page.locator('.card').first().waitFor()
+  assert.equal(await page.locator('.card').count(), 4)
   await click('Добавить в корзину — iPhone 16')
   await login(0)
   await show('Товар в корзине')
-  await click('В избранное — MacBook Air 13″')
   await click('Корзина, 1')
   await click('Увеличить')
   await show('799 980 ₸')
@@ -57,8 +62,6 @@ try {
   await logout()
   await click('Войти')
   await login(0, false)
-  await click('Избранное')
-  await show('MacBook Air 13″')
   await click('Корзина, 2')
   await show('799 980 ₸')
   await click('Оформить заказ')
@@ -73,7 +76,7 @@ try {
   await page.goto(url)
   await show('Чек не найден')
   // Фиксированный ответ для проверки интерфейса без расхода запросов OpenRouter.
-  await page.route('**/api/recommend', (route) =>
+  await page.route('**/api/advice', (route) =>
     route.fulfill({
       json: {
         source: 'ai',
@@ -97,15 +100,14 @@ try {
   await page.locator('.messages a').first().click()
   await show('AirPods Pro 2')
   await page.goto(base + '/product/16')
-  await click('Розовый')
-  await click('256 ГБ')
+  assert.equal(await page.locator('.product .chip, .colors').count(), 0)
   await click('В корзину')
   await show('Товар в корзине')
   await click('Корзина, 1')
-  await show('Розовый · 256 ГБ')
+  await show('128 ГБ')
   const request = page.request
   let cart = (await (await request.get(base + '/api/me')).json()).cart
-  assert.equal(cart.total, 449990)
+  assert.equal(cart.total, 399990)
   let items = cart.lines.map((l) => [l.sku, l.quantity, l.price])
   assert.equal(
     (await request.post(base + '/api/order', { data: { items: [[items[0][0], 1, 1]] } })).status(),
@@ -134,7 +136,7 @@ try {
   await click('Корзина, 0')
   await show('В корзине пока пусто')
   console.log(
-    'PASS: accounts, isolation, favorites, cart, totals, receipt, reload, budget, variants, stale and duplicate checkout',
+    'PASS: accounts, isolation, cart, totals, receipt, reload, budget, fixed products, stale and duplicate checkout',
   )
 } catch (e) {
   console.error(

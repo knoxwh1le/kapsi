@@ -5,7 +5,7 @@ import { products } from '../server/catalog.js'
 import { readBudget } from '../server/budget.js'
 
 const settings = { key: 'test-key', model: 'openrouter/free' }
-const query = 'Хочу айфон с 256 ГБ для видео, до 450 тыс'
+const query = 'Хочу айфон с 128 ГБ для видео, до 450 тыс'
 
 function response(items) {
   return Response.json({ choices: [{ message: { content: JSON.stringify({ items }) } }] })
@@ -17,8 +17,8 @@ test('ИИ видит только доступные варианты, а це�
     sent = { url, headers: options.headers, body: JSON.parse(options.body) }
     return response([
       { sku: 'fake', reason: 'Нет в каталоге' },
-      { sku: '16-32-512', reason: 'Превышает бюджет' },
-      { sku: '16-32-256', reason: 'Больше места для видео.', price: 1, id: 'fake' },
+      { sku: 'air13-55-256', reason: 'Превышает бюджет' },
+      { sku: '16-32-128', reason: 'Камера подходит для видео.', price: 1, id: 'fake' },
       { sku: '16-32-128', reason: 'Та же модель' },
     ])
   })
@@ -32,13 +32,13 @@ test('ИИ видит только доступные варианты, а це�
   assert.deepEqual(Object.keys(data), ['query', 'budget', 'catalog'])
   assert.equal(data.query, query)
   assert.equal(data.budget, 450000)
-  assert.ok(data.catalog.flatMap((p) => p.sizes).every((o) => o.price <= data.budget))
+  assert.ok(data.catalog.every((o) => o.price <= data.budget))
   assert.equal(result.source, 'ai')
   assert.equal(result.items.length, 1)
   assert.equal(result.items[0].id, '16')
-  assert.equal(result.items[0].price, 449990)
-  assert.equal(result.items[0].size, '256 ГБ')
-  assert.equal(result.items[0].reason, 'Больше места для видео.')
+  assert.equal(result.items[0].price, 399990)
+  assert.equal(result.items[0].size, '128 ГБ')
+  assert.equal(result.items[0].reason, 'Камера подходит для видео.')
 })
 
 test('Без ключа, подходящей цены или суммы запрос к провайдеру не отправляется', async () => {
